@@ -1,0 +1,22 @@
+[Unit]
+Description=PondGuard AI Species-Aware Aquaculture Edge Platform
+After=network.target network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=pi
+WorkingDirectory=/home/pi/pondguard-ai/raspberry-pi
+ExecStart=/usr/bin/python3 -m uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 1
+Restart=always
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+Environment=PYTHONUNBUFFERED=1
+
+# Hardware sandboxing and stability controls
+LimitNOFILE=65535
+TimeoutStartSec=30
+
+[Install]
+WantedBy=multi-user.target

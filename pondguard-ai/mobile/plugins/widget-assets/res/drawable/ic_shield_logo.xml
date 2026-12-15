@@ -1,0 +1,14 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="20dp"
+    android:height="20dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Blue Shield -->
+    <path
+        android:fillColor="#1677E8"
+        android:pathData="M12,2L4,5v6.09c0,5.05 3.41,9.76 8,10.91c4.59,-1.15 8,-5.86 8,-10.91V5L12,2z" />
+    <!-- White Water Drop inside shield -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M12,6.5c-1.8,2.4 -3.5,4.3 -3.5,6.2c0,1.93 1.57,3.5 3.5,3.5s3.5,-1.57 3.5,-3.5c0,-1.9 -1.7,-3.8 -3.5,-6.2z" />
+</vector>

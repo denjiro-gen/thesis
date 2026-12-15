@@ -1,0 +1,5 @@
+cd /home/jay/pondguard-ai/raspberry-pi
+for pkg in python3-fastapi python3-uvicorn python3-pydantic python3-requests python3-bcrypt python3-jwt python3-qrcode python3-httpx python3-pytest; do sudo apt-get install -y "$pkg" || true; done
+./venv/bin/pip install --isolated --default-timeout=120 --retries 15 --resume-retries 10 -r requirements.txt
+sed -i '/bin\/pip/d' scripts/install_standalone.sh
+sudo bash scripts/install_standalone.sh

@@ -1,0 +1,43 @@
+TABLE 4.X: Water Quality Technical Testing Scenarios Matrix (PondGuard AI)
+Reference Species Baseline: Nile Tilapia (Oreochromis niloticus)
+Optimal Target Ranges: pH 6.8 - 8.5 | Dissolved Oxygen > 5.0 mg/L | Toxic NH3 < 0.025 mg/L
+
+==================================================================================================================================================================================
+Scenario                                    pH Reading              DO Reading (mg/L)       NH3 Reading (mg/L)      Risk Level      Aqua AI Status      Triggered System Action & Emergency Protocol
+==================================================================================================================================================================================
+S1. Normal water condition                  Within optimal range    Within optimal range    Low                     NORMAL          Happy / Stable      Routine monitoring. All parameters within safe physiological bounds.
+                                            (7.40)                  (6.50 mg/L)             (0.010 mg/L)
+
+S2. Low pH condition                        Below optimal range     Within optimal range    Low                     WARNING         Concerned           Acidic stress warning. Advise gradual agricultural lime (CaCO3) application.
+                                            (6.10)                  (6.20 mg/L)             (0.010 mg/L)
+
+S3. High pH condition                       Above optimal range     Within optimal range    Low                     WARNING         Concerned           Alkaline shift warning. Monitor algal photosynthesis; inspect organic load.
+                                            (8.90)                  (6.80 mg/L)             (0.012 mg/L)
+
+S4. Low dissolved oxygen                    Within optimal range    Below optimal range     Low                     CRITICAL        Alert / Sad         Hypoxia emergency alert. Activate paddlewheel aerators immediately.
+                                            (7.40)                  (2.40 mg/L)             (0.010 mg/L)
+
+S5. High ammonia condition                  Within optimal range    Within optimal range    Elevated                CRITICAL        Alert / Sad         Ammonia toxicity alert. Withhold feeding; initiate 25% pond water exchange.
+                                            (7.50)                  (5.80 mg/L)             (0.075 mg/L)
+
+S6. Low pH with low dissolved oxygen        Below optimal range     Below optimal range     Low                     CRITICAL        Alert / Sad         Compound stress alert. Start emergency aeration first, then apply lime buffering.
+                                            (5.80)                  (2.60 mg/L)             (0.010 mg/L)
+
+S7. High pH with elevated ammonia           Above optimal range     Within optimal range    Elevated                CRITICAL        Alert / Sad         Severe toxic NH3 spike (Emerson formula triggers acute warning due to high pH).
+                                            (9.10)                  (6.40 mg/L)             (0.080 mg/L)                            Dilute water urgently.
+
+S8. Low dissolved oxygen with elevated NH3  Within optimal range    Below optimal range     Elevated                CRITICAL        Alert / Sad         Dual respiratory/toxicity crisis. Full aerator deployment and stop feed immediately.
+                                            (7.30)                  (2.50 mg/L)             (0.065 mg/L)
+
+S9. Multiple water quality issues           Below optimal range     Below optimal range     Elevated                CRITICAL        Alert / Sad         Extreme multi-hazard emergency. Maximum aeration, immediate freshwater exchange.
+                                            (5.60)                  (2.20 mg/L)             (0.085 mg/L)
+
+S10. High pH and low dissolved oxygen       Above optimal range     Below optimal range     Low                     CRITICAL        Alert / Sad         Nocturnal crash following bloom. Deploy aerators; verify surface circulation.
+                                            (8.95)                  (2.50 mg/L)             (0.010 mg/L)
+
+S11. Low pH and elevated ammonia            Below optimal range     Within optimal range    Elevated                WARNING         Concerned           Total ammonia elevated but low pH buffers toxic NH3 fraction. Monitor closely.
+                                            (6.00)                  (6.10 mg/L)             (0.060 mg/L)
+
+S12. Water quality at threshold boundary    Near threshold          Near threshold          Near threshold          WARNING         Watchful            Borderline stability notice. Proactive alert to inspect aerators before evening drop.
+                                            (6.75 / 8.55)           (4.60 mg/L)             (0.026 mg/L)
+==================================================================================================================================================================================

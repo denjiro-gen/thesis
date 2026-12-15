@@ -1,0 +1,209 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="@drawable/widget_background"
+    android:padding="14dp">
+
+    <!-- ── 1. Top Header: Logo, Brand, Pond Subtitle, Online & Refresh ──── -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:layout_marginBottom="8dp">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical">
+
+                <ImageView
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
+                    android:src="@drawable/ic_shield_logo"
+                    android:scaleType="fitCenter" />
+
+                <TextView
+                    android:id="@+id/widget_brand"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="PondGuard AI"
+                    android:textColor="#1677E8"
+                    android:textSize="13sp"
+                    android:textStyle="bold"
+                    android:layout_marginLeft="6dp" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/widget_pond_name"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Pond 01 - Crayfish Pond"
+                android:textColor="#64748B"
+                android:textSize="10sp"
+                android:layout_marginTop="1dp"
+                android:maxLines="1"
+                android:ellipsize="end" />
+        </LinearLayout>
+
+        <!-- Online Indicator -->
+        <ImageView
+            android:layout_width="7dp"
+            android:layout_height="7dp"
+            android:src="@drawable/ic_online_dot"
+            android:scaleType="fitCenter"
+            android:layout_marginRight="4dp" />
+
+        <TextView
+            android:id="@+id/widget_online_status"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Online"
+            android:textColor="#28B87A"
+            android:textSize="9.5sp"
+            android:textStyle="bold"
+            android:layout_marginRight="10dp" />
+
+        <!-- Refresh Button -->
+        <ImageView
+            android:id="@+id/widget_btn_refresh"
+            android:layout_width="16dp"
+            android:layout_height="16dp"
+            android:src="@drawable/ic_refresh"
+            android:scaleType="fitCenter" />
+    </LinearLayout>
+
+    <!-- ── 2. AI Assistant Row: Mascot Avatar + Message Bubble ──────────── -->
+    <LinearLayout
+        android:id="@+id/widget_ai_card"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:layout_marginBottom="8dp">
+
+        <ImageView
+            android:id="@+id/widget_ai_avatar"
+            android:layout_width="42dp"
+            android:layout_height="42dp"
+            android:src="@drawable/aqua_happy"
+            android:scaleType="fitCenter"
+            android:layout_marginRight="8dp" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical"
+            android:background="@drawable/widget_bubble_bg"
+            android:paddingLeft="10dp"
+            android:paddingRight="10dp"
+            android:paddingTop="6dp"
+            android:paddingBottom="6dp">
+
+            <TextView
+                android:id="@+id/widget_ai_title"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="AI Assistant"
+                android:textColor="#1677E8"
+                android:textSize="9.5sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/widget_ai_message"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Monitoring your pond. All parameters are normal."
+                android:textColor="#334155"
+                android:textSize="9sp"
+                android:maxLines="2"
+                android:ellipsize="end" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- ── 3. Three Sensor Circular Gauges Row (DO, pH, NH₃) ─────────────── -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:orientation="horizontal"
+        android:gravity="center"
+        android:layout_marginBottom="6dp">
+
+        <!-- DO Gauge -->
+        <ImageView
+            android:id="@+id/widget_gauge_do"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:layout_marginRight="3dp"
+            android:scaleType="fitCenter"
+            android:adjustViewBounds="true" />
+
+        <!-- pH Gauge -->
+        <ImageView
+            android:id="@+id/widget_gauge_ph"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:layout_marginLeft="2dp"
+            android:layout_marginRight="2dp"
+            android:scaleType="fitCenter"
+            android:adjustViewBounds="true" />
+
+        <!-- NH₃ Gauge -->
+        <ImageView
+            android:id="@+id/widget_gauge_nh3"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:layout_marginLeft="3dp"
+            android:scaleType="fitCenter"
+            android:adjustViewBounds="true" />
+    </LinearLayout>
+
+    <!-- ── 4. Bottom Footer: Timestamp & Action Link ────────────────────── -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical">
+
+        <ImageView
+            android:layout_width="12dp"
+            android:layout_height="12dp"
+            android:src="@drawable/ic_clock"
+            android:scaleType="fitCenter"
+            android:layout_marginRight="4dp" />
+
+        <TextView
+            android:id="@+id/widget_last_updated"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="Updated: 2:30 PM"
+            android:textColor="#8C9BAE"
+            android:textSize="9sp" />
+
+        <TextView
+            android:id="@+id/widget_tap_action"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Tap a gauge for details"
+            android:textColor="#1677E8"
+            android:textSize="9sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+</LinearLayout>

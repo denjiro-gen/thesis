@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="@drawable/widget_background"
+    android:gravity="center_horizontal"
+    android:padding="12dp">
+
+    <!-- ── 1. Top Header: Shield Logo + PondGuard AI + More Dots ───────── -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:layout_marginBottom="6dp">
+
+        <ImageView
+            android:layout_width="16dp"
+            android:layout_height="16dp"
+            android:src="@drawable/ic_shield_logo"
+            android:scaleType="fitCenter" />
+
+        <TextView
+            android:id="@+id/widget_brand"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="PondGuard AI"
+            android:textColor="#1677E8"
+            android:textSize="12sp"
+            android:textStyle="bold"
+            android:layout_marginLeft="6dp" />
+
+        <ImageView
+            android:layout_width="16dp"
+            android:layout_height="16dp"
+            android:src="@drawable/ic_more_vert"
+            android:scaleType="fitCenter" />
+    </LinearLayout>
+
+    <!-- ── 2. AI Mascot Character ──────────────────────────────────────── -->
+    <ImageView
+        android:id="@+id/widget_ai_avatar"
+        android:layout_width="60dp"
+        android:layout_height="60dp"
+        android:src="@drawable/aqua_happy"
+        android:scaleType="fitCenter"
+        android:layout_marginTop="2dp"
+        android:layout_marginBottom="4dp" />
+
+    <!-- ── 3. Speech Bubble: AI Status Message ─────────────────────────── -->
+    <LinearLayout
+        android:id="@+id/widget_speech_bubble"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/widget_bubble_bg"
+        android:gravity="center"
+        android:paddingLeft="8dp"
+        android:paddingRight="8dp"
+        android:paddingTop="5dp"
+        android:paddingBottom="5dp"
+        android:layout_marginBottom="6dp">
+
+        <TextView
+            android:id="@+id/widget_ai_message"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Your pond is looking healthy!"
+            android:textColor="#0F172A"
+            android:textSize="9.5sp"
+            android:textStyle="bold"
+            android:gravity="center"
+            android:maxLines="2"
+            android:ellipsize="end" />
+    </LinearLayout>
+
+    <!-- ── 4. Circular Pond Health Gauge ────────────────────────────────── -->
+    <ImageView
+        android:id="@+id/widget_gauge_health"
+        android:layout_width="100dp"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:scaleType="fitCenter"
+        android:adjustViewBounds="true"
+        android:layout_marginBottom="2dp" />
+
+    <!-- ── 5. Pond Name ────────────────────────────────────────────────── -->
+    <TextView
+        android:id="@+id/widget_pond_name"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Pond 01"
+        android:textColor="#0F172A"
+        android:textSize="12sp"
+        android:textStyle="bold"
+        android:gravity="center"
+        android:layout_marginBottom="6dp"
+        android:maxLines="1"
+        android:ellipsize="end" />
+
+    <!-- ── 6. Bottom Footer: Time & Online Status ───────────────────────── -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical">
+
+        <ImageView
+            android:layout_width="11dp"
+            android:layout_height="11dp"
+            android:src="@drawable/ic_clock"
+            android:scaleType="fitCenter"
+            android:layout_marginRight="4dp" />
+
+        <TextView
+            android:id="@+id/widget_last_updated"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="2:30 PM"
+            android:textColor="#8C9BAE"
+            android:textSize="8.5sp" />
+
+        <ImageView
+            android:layout_width="6dp"
+            android:layout_height="6dp"
+            android:src="@drawable/ic_online_dot"
+            android:scaleType="fitCenter"
+            android:layout_marginRight="4dp" />
+
+        <TextView
+            android:id="@+id/widget_online_status"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Online"
+            android:textColor="#28B87A"
+            android:textSize="8.5sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+</LinearLayout>

@@ -1,0 +1,20 @@
+ForecastDashboardScreen.tsx:110: [9888] -> <Text style={styles.warningTitle}>⚠️ PREDICTED HAZARD ADVISO
+HistoricalChartsScreen.tsx:160: [128229] -> <Text style={styles.exportText}>📥 Export Local Sensor CSV (T
+LiveMonitoringScreen.tsx:166: [128680] -> {doStat.label === 'CRITICAL' || toxicNh3 > 0.05 ? '🚨 ACTION 
+LiveMonitoringScreen.tsx:167: [9888] -> doStat.label === 'WARNING' || phStat.label === 'WARNING' ? '
+LiveMonitoringScreen.tsx:168: [9989] -> '✅ WATER CONDITIONS HEALTHY'}
+ModelPerformanceScreen.tsx:83: [10003] -> <Text style={styles.paramStatus}>✓ High Accuracy</Text>
+ModelPerformanceScreen.tsx:89: [10003] -> <Text style={styles.paramStatus}>✓ High Accuracy</Text>
+ModelPerformanceScreen.tsx:95: [10003] -> <Text style={styles.paramStatus}>✓ High Accuracy</Text>
+PondWizardScreen.tsx:286: [9733] -> {isPrimary ? '★ Main Species' : 'Set as Main'}
+PondWizardScreen.tsx:398: [10003] -> <Text style={styles.submitBtnText}>✓ Save Pond & Start Monit
+PowerTelemetryScreen.tsx:75: [9728] -> ☀️ Solar harvesting ACTIVE. Net battery balance is +710 mA p
+QRScannerScreen.tsx:58: [9889] -> <Text style={styles.simulateScanText}>⚡ Simulate QR Code Det
+RiskAlertDetailsScreen.tsx:68: [9989] -> <Text style={styles.cleanEmoji}>✅</Text>
+RiskAlertDetailsScreen.tsx:122: [10003] -> <Text style={styles.ackBtnText}>✓ Acknowledge & Action Taken
+SensorCalibrationScreen.tsx:69: [9888] -> <Text style={styles.noticeTitle}>⚠️ Critical Grounding & Tem
+SensorCalibrationScreen.tsx:101: [10003] -> {calStep === 1 ? 'Lock pH 7.00 Zero-Point →' : 'Lock pH 4.00
+SensorCalibrationScreen.tsx:129: [10003] -> <Text style={styles.calibrateActionText}>Lock 100% DO Satura
+SensorCalibrationScreen.tsx:156: [10003] -> <Text style={styles.calibrateActionText}>Store ISE Slope Con
+SyncStatusScreen.tsx:111: [128274] -> <Text style={styles.guaranteeTitle}>🔒 Offline Resilience Pro
+SyncStatusScreen.tsx:123: [128260] -> {syncing ? 'Synchronizing...' : '🔄 Trigger Bidirectional Clo

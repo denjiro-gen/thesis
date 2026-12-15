@@ -1,0 +1,985 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PondGuard AI — Species-Aware Edge SCADA &amp; Predictive Monitor</title>
+  <meta name="description" content="Offline-capable aquaculture edge console with species-specific AI water quality forecasting, hypoxia early warning, and IoT telemetry.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Load local Chart.js (offline ready) with fallback to CDN -->
+  <script src="/static/chart.umd.min.js"></script>
+  <script>
+    if (typeof Chart === 'undefined') {
+      var s = document.createElement('script');
+      s.src = 'chart.umd.min.js';
+      s.onerror = function() {
+        var s2 = document.createElement('script');
+        s2.src = 'https://cdn.jsdelivr.net/npm/chart.js';
+        document.head.appendChild(s2);
+      };
+      document.head.appendChild(s);
+    }
+  </script>
+  <style>
+    :root {
+      --bg: #090d16;
+      --surf: #0f172a;
+      --raised: #1e293b;
+      --bs: #1e293b;
+      --bstr: #334155;
+      --bacc: #0284c7;
+      --tx: #f8fafc;
+      --tx2: #94a3b8;
+      --mu: #64748b;
+      --pri: #0284c7;
+      --pl: #38bdf8;
+      --ok: #10b981;
+      --wa: #f59e0b;
+      --er: #ef4444;
+      --sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      --mono: 'JetBrains Mono', monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--tx);
+      font-family: var(--sans);
+      min-height: 100vh;
+      line-height: 1.45;
+      padding: 16px 20px;
+      -webkit-font-smoothing: antialiased;
+    }
+    .app { max-width: 1440px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+
+    /* Top Utility Bar */
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--bs);
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .bmark {
+      width: 34px; height: 34px; border-radius: 8px;
+      background: linear-gradient(135deg, #0284c7, #0369a1);
+      display: flex; align-items: center; justify-content: center;
+      color: #fff; font-weight: 800; font-size: 16px;
+      box-shadow: 0 0 12px rgba(2, 132, 199, 0.4);
+    }
+    .brand h1 { font-size: 16px; font-weight: 700; color: var(--tx); letter-spacing: -0.3px; }
+    .brand p { font-size: 11px; color: var(--mu); font-family: var(--mono); }
+
+    .pills { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 5px 12px; border-radius: 6px; font-size: 11px;
+      font-weight: 600; font-family: var(--mono); text-transform: uppercase;
+      letter-spacing: .5px; border: 1px solid var(--bstr); background: var(--surf);
+    }
+    .pill.ok { border-color: rgba(16,185,129,.4); color: #34d399; background: rgba(16,185,129,.08); }
+    .pill.wa { border-color: rgba(245,158,11,.4); color: #fbbf24; background: rgba(245,158,11,.08); }
+    .pill.off { border-color: rgba(56,189,248,.4); color: #38bdf8; background: rgba(56,189,248,.08); }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+    .dot.pulse { animation: pulse 1.4s infinite; }
+    @keyframes pulse { 0%,100% { opacity: 1; transform: scale(1); } 50% { opacity: .4; transform: scale(0.85); } }
+
+    .btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 6px 12px; border-radius: 6px; font-size: 12px;
+      font-weight: 600; cursor: pointer; border: 1px solid var(--bstr);
+      background: var(--surf); color: var(--tx); transition: all .15s;
+      font-family: var(--sans);
+    }
+    .btn:hover { background: var(--raised); border-color: var(--tx2); }
+    .btn-pri { background: #0284c7; border-color: #0284c7; color: #fff; }
+    .btn-pri:hover { background: #0369a1; }
+    .btn-d { border-color: rgba(239,68,68,.4); color: #f87171; }
+    .btn-d:hover { background: rgba(239,68,68,.12); border-color: #ef4444; }
+
+    /* Gateway Config & Device Bar */
+    .devbar {
+      background: var(--surf); border: 1px solid var(--bs);
+      border-radius: 8px; padding: 12px 16px;
+      display: flex; flex-wrap: wrap; justify-content: space-between;
+      align-items: center; gap: 14px;
+    }
+    .devflow { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 300px; flex-wrap: wrap; }
+    .devflow label { font-size: 11px; font-weight: 700; color: var(--tx2); font-family: var(--mono); text-transform: uppercase; letter-spacing: .5px; }
+    .devinput {
+      display: flex; align-items: center; background: #020617;
+      border: 1px solid var(--bstr); border-radius: 6px; overflow: hidden;
+    }
+    .devinput input {
+      background: transparent; border: none; color: #fff;
+      font-family: var(--mono); font-size: 12px; font-weight: 600;
+      padding: 7px 12px; outline: none; width: 140px;
+    }
+    .devinput button {
+      background: #0284c7; border: none; color: #fff;
+      padding: 7px 12px; font-size: 11px; font-weight: 600;
+      cursor: pointer; transition: background .15s;
+    }
+    .devinput button:hover { background: #0369a1; }
+
+    .devlist { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .badge {
+      padding: 5px 10px; border-radius: 5px; font-size: 11px;
+      font-family: var(--mono); background: #020617; border: 1px solid var(--bstr);
+      color: var(--tx2); cursor: pointer; display: inline-flex; align-items: center;
+      gap: 6px; transition: all .15s;
+    }
+    .badge:hover, .badge.sel { border-color: #38bdf8; color: #fff; background: rgba(2,132,199,.15); }
+    .badge .d2 { width: 6px; height: 6px; border-radius: 50%; background: #64748b; }
+    .badge.on .d2 { background: #10b981; }
+
+    /* Species Panel */
+    .sp-panel {
+      background: var(--surf); border: 1px solid rgba(2,132,199,.35);
+      border-radius: 8px; padding: 16px 18px; display: flex;
+      flex-direction: column; gap: 14px;
+    }
+    .sp-hdr { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+    .sp-title { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: var(--tx); }
+    .sp-sub { font-size: 11px; color: var(--mu); font-family: var(--mono); margin-top: 2px; }
+    .sp-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+    .sp-pill {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 8px 14px; border-radius: 6px; cursor: pointer;
+      border: 1px solid var(--bstr); background: #020617; color: var(--tx2);
+      font-size: 12px; font-weight: 600; transition: all .2s;
+    }
+    .sp-pill:hover { border-color: #38bdf8; color: #fff; background: rgba(2,132,199,.15); }
+    .sp-pill.active { background: rgba(2,132,199,.25); border-color: #0284c7; color: #38bdf8; font-weight: 700; }
+    .sp-pill .sci { font-size: 10px; font-style: italic; color: var(--mu); font-family: var(--mono); }
+    .sp-st {
+      font-size: 12px; font-family: var(--mono); color: var(--mu);
+      padding: 8px 12px; background: #020617; border-radius: 6px;
+      border: 1px solid var(--bs);
+    }
+    .sp-st.cfg { border-color: rgba(16,185,129,.3); color: #34d399; background: rgba(16,185,129,.06); }
+    .sp-st.uncfg { border-color: rgba(245,158,11,.3); color: #fbbf24; background: rgba(245,158,11,.06); }
+
+    /* Meta Bar */
+    .metabar {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px; background: #0b1120; border: 1px solid var(--bs);
+      border-radius: 8px; padding: 12px 16px;
+    }
+    .mi { display: flex; flex-direction: column; gap: 2px; }
+    .mlbl { font-size: 11px; color: var(--mu); text-transform: uppercase; font-family: var(--mono); letter-spacing: .5px; }
+    .mval { font-size: 13px; font-weight: 600; color: var(--tx); font-family: var(--mono); }
+
+    /* Sensor Metric Cards */
+    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+    .card {
+      background: var(--surf); border: 1px solid var(--bs);
+      border-radius: 8px; padding: 16px 18px; display: flex;
+      flex-direction: column; gap: 10px; transition: border-color .3s;
+    }
+    .card.crit { border-color: rgba(239,68,68,.6); background: rgba(239,68,68,.04); }
+    .card.warn { border-color: rgba(245,158,11,.5); background: rgba(245,158,11,.04); }
+    .card.ok2 { border-color: rgba(16,185,129,.4); }
+    .ctop { display: flex; justify-content: space-between; align-items: flex-start; }
+    .ctitle { font-size: 12px; font-weight: 600; color: var(--tx2); text-transform: uppercase; letter-spacing: .5px; }
+    .cpin { font-size: 10px; color: var(--mu); font-family: var(--mono); background: #020617; padding: 2px 6px; border-radius: 4px; border: 1px solid var(--bstr); }
+    .ro { display: flex; align-items: baseline; gap: 8px; }
+    .rnum { font-size: 40px; font-weight: 700; font-family: var(--mono); color: #fff; letter-spacing: -1px; font-variant-numeric: tabular-nums; }
+    .runit { font-size: 14px; color: var(--tx2); font-weight: 500; }
+    .subbar {
+      display: flex; justify-content: space-between; align-items: center;
+      padding-top: 8px; border-top: 1px solid rgba(255,255,255,.05);
+      font-size: 11px; color: var(--mu); font-family: var(--mono);
+    }
+    .tag { padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; font-family: var(--mono); text-transform: uppercase; }
+    .tok { background: rgba(16,185,129,.12); color: #34d399; border: 1px solid rgba(16,185,129,.3); }
+    .twa { background: rgba(245,158,11,.12); color: #fbbf24; border: 1px solid rgba(245,158,11,.3); }
+    .tcr { background: rgba(239,68,68,.16); color: #f87171; border: 1px solid rgba(239,68,68,.4); }
+    .tnu { background: rgba(148,163,184,.1); color: #94a3b8; border: 1px solid rgba(148,163,184,.2); }
+
+    /* AI Biological Risk Diagnostics */
+    .diag {
+      background: var(--surf); border: 1px solid var(--bs);
+      border-radius: 8px; padding: 16px 18px; display: flex;
+      flex-direction: column; gap: 12px;
+    }
+    .phdr {
+      display: flex; justify-content: space-between; align-items: center;
+      border-bottom: 1px solid var(--bs); padding-bottom: 10px;
+      flex-wrap: wrap; gap: 8px;
+    }
+    .ptitle { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: var(--tx2); }
+    .sp-badge {
+      font-size: 11px; font-family: var(--mono); color: #38bdf8;
+      background: rgba(2,132,199,.1); border: 1px solid rgba(2,132,199,.3);
+      border-radius: 4px; padding: 3px 8px;
+    }
+    .ae {
+      background: #0b1120; border-left: 3px solid #ef4444;
+      border-radius: 4px; padding: 10px 14px; display: flex;
+      flex-direction: column; gap: 4px; font-size: 13px;
+    }
+    .ae.aw { border-left-color: #f59e0b; }
+    .ahead { font-weight: 600; display: flex; justify-content: space-between; color: var(--tx); }
+    .arat { font-size: 12px; color: var(--tx2); }
+    .aact { font-size: 12px; font-family: var(--mono); color: #38bdf8; }
+    .noal { font-size: 13px; color: var(--tx2); padding: 8px 0; display: flex; align-items: center; gap: 8px; }
+
+    /* Forecast Chart Section */
+    .csec {
+      background: var(--surf); border: 1px solid var(--bs);
+      border-radius: 8px; padding: 16px 18px; display: flex;
+      flex-direction: column; gap: 14px;
+    }
+    .chdr { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+    .hztog { display: flex; border: 1px solid var(--bstr); border-radius: 6px; overflow: hidden; }
+    .hzopt {
+      background: transparent; border: none; color: var(--tx2);
+      font-family: var(--mono); font-size: 11px; font-weight: 600;
+      padding: 6px 14px; cursor: pointer; transition: all .15s;
+    }
+    .hzopt.act { background: #0284c7; color: #fff; }
+    .cwrap { position: relative; height: 320px; width: 100%; }
+
+    /* Ingestion Event Log Table */
+    .audit {
+      background: var(--surf); border: 1px solid var(--bs);
+      border-radius: 8px; padding: 16px 18px; display: flex;
+      flex-direction: column; gap: 12px;
+    }
+    .twrap { overflow-x: auto; }
+    .dt { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .dt th {
+      text-align: left; padding: 8px 12px; color: var(--mu);
+      font-family: var(--mono); font-size: 11px; text-transform: uppercase;
+      letter-spacing: .5px; border-bottom: 1px solid var(--bs);
+    }
+    .dt td { padding: 10px 12px; border-bottom: 1px solid rgba(255,255,255,.03); font-family: var(--mono); }
+    .htag { color: #34d399; background: rgba(16,185,129,.1); padding: 2px 6px; border-radius: 4px; font-size: 10px; border: 1px solid rgba(16,185,129,.3); }
+    .stag { color: #fbbf24; background: rgba(245,158,11,.1); padding: 2px 6px; border-radius: 4px; font-size: 10px; border: 1px solid rgba(245,158,11,.3); }
+    .aiok { color: #34d399; font-weight: 600; }
+    .aiwa { color: #fbbf24; font-weight: 600; }
+    .aicr { color: #f87171; font-weight: 700; }
+  </style>
+</head>
+<body>
+
+<div class="app">
+  <!-- Top Bar -->
+  <div class="top-bar">
+    <div class="brand">
+      <div class="bmark">PG</div>
+      <div>
+        <h1>PondGuard SCADA &bull; Edge Telemetry &amp; Biological Forecasting</h1>
+        <p>Species-Aware IoT Aquaculture Console &bull; Offline-Capable</p>
+      </div>
+    </div>
+    <div class="pills">
+      <span class="pill ok" id="engInd"><span class="dot pulse"></span><span id="engLbl">CHECKING GATEWAY...</span></span>
+      <span class="pill" id="modeInd"><span class="dot"></span><span id="modeLbl">HYBRID MODE</span></span>
+      <button class="btn btn-d" onclick="flushAll()">Reset Database</button>
+      <button class="btn btn-pri" onclick="pollAll()">↻ Refresh</button>
+    </div>
+  </div>
+
+  <!-- Gateway Host & Hardware Device Bar -->
+  <div class="devbar">
+    <div class="devflow">
+      <label>Edge Gateway URL:</label>
+      <div class="devinput">
+        <input type="text" id="gwUrl" value="http://localhost:8000" placeholder="http://192.168.4.1:8000">
+        <button onclick="updateGatewayUrl()">Apply</button>
+      </div>
+
+      <label style="margin-left:8px;">Active Node:</label>
+      <div class="devinput">
+        <input type="text" id="devIn" value="PG-DEV-8F2A109B">
+        <button onclick="changeDevice()">Switch</button>
+      </div>
+    </div>
+
+    <div class="devlist">
+      <span class="devlabel">Detected Nodes:</span>
+      <div id="nodes" style="display:flex;gap:6px;flex-wrap:wrap;">
+        <span class="badge sel on"><span class="d2"></span>PG-DEV-8F2A109B (ESP32)</span>
+        <span class="badge" onclick="pickNode('PG-DEV-3C1B92D4')"><span class="d2"></span>PG-DEV-3C1B92D4</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Species Biological Target Panel -->
+  <div class="sp-panel">
+    <div class="sp-hdr">
+      <div>
+        <div class="sp-title">Target Aquatic Species &bull; Biological Threshold Envelope</div>
+        <div class="sp-sub">Select the active cultivation species to recalibrate DO hypoxia triggers, pH tolerances, and ML forecast trajectories:</div>
+      </div>
+      <div class="sp-st cfg" id="spSt">&#10003; AI Targeting: Tilapia (Oreochromis niloticus)</div>
+    </div>
+    <div class="sp-grid" id="spGrid">
+      <!-- Species badges populated by JS -->
+    </div>
+  </div>
+
+  <!-- Hardware Telemetry Metadata Bar -->
+  <div class="metabar">
+    <div class="mi"><span class="mlbl">Active Hardware Serial</span><span class="mval" id="dDev">PG-DEV-8F2A109B</span></div>
+    <div class="mi"><span class="mlbl">Hardware Stream State</span><span class="mval" id="dStat" style="color:#34d399">ONLINE &amp; TRANSMITTING</span></div>
+    <div class="mi"><span class="mlbl">Last Transmission</span><span class="mval" id="dLast">Reading...</span></div>
+    <div class="mi"><span class="mlbl">Data Integrity Source</span><span class="mval" id="dMode">Checking probe status...</span></div>
+    <div class="mi"><span class="mlbl">Target Biological Model</span><span class="mval" id="dSp">Tilapia (Oreochromis niloticus)</span></div>
+  </div>
+
+  <!-- Water Quality Metrics Cards -->
+  <div class="cards">
+    <!-- DO Card -->
+    <div class="card ok2" id="cDO">
+      <div class="ctop">
+        <span class="ctitle">Dissolved Oxygen</span>
+        <span class="cpin">OPTICAL LUMINESCENT PROBE</span>
+      </div>
+      <div class="ro">
+        <span class="rnum" id="vDO">6.20</span>
+        <span class="runit">mg/L</span>
+      </div>
+      <div class="subbar">
+        <span id="doLbl">Species Safety: &gt; 4.5 mg/L</span>
+        <span class="tag tok" id="tDO">OPTIMAL</span>
+      </div>
+    </div>
+
+    <!-- pH Card -->
+    <div class="card ok2" id="cPH">
+      <div class="ctop">
+        <span class="ctitle">Water pH Level</span>
+        <span class="cpin">GLASS ELECTRODE SENSOR</span>
+      </div>
+      <div class="ro">
+        <span class="rnum" id="vPH">7.45</span>
+        <span class="runit">pH</span>
+      </div>
+      <div class="subbar">
+        <span>FAO Safe Range: 6.5 &ndash; 8.5</span>
+        <span class="tag tok" id="tPH">BALANCED</span>
+      </div>
+    </div>
+
+    <!-- Ammonia Card -->
+    <div class="card ok2" id="cNH3">
+      <div class="ctop">
+        <span class="ctitle">Total Ammonia (TAN)</span>
+        <span class="cpin">ISE ELECTROCHEMICAL</span>
+      </div>
+      <div class="ro">
+        <span class="rnum" id="vNH3">0.120</span>
+        <span class="runit">mg/L</span>
+      </div>
+      <div class="subbar">
+        <span>Toxic NH&#8323;: <strong id="vT" style="color:#f8fafc">0.0050 mg/L</strong></span>
+        <span class="tag tok" id="tNH3">SAFE</span>
+      </div>
+    </div>
+
+    <!-- Temperature Card -->
+    <div class="card" id="cTmp">
+      <div class="ctop">
+        <span class="ctitle">Water Temperature</span>
+        <span class="cpin">DS18B20 DIGITAL PROBE</span>
+      </div>
+      <div class="ro">
+        <span class="rnum" id="vTmp">28.4</span>
+        <span class="runit">&deg;C</span>
+      </div>
+      <div class="subbar">
+        <span>Growth Range: 26.0 &ndash; 32.0 &deg;C</span>
+        <span class="tag tnu" id="tTmp">NOMINAL</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- AI Biological Risk Diagnostics & Health Assessment -->
+  <div class="diag">
+    <div class="phdr">
+      <span class="ptitle">&#129302; AI Biological Risk Diagnostic &amp; Early Warning</span>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <span class="sp-badge" id="aiSpLbl">Species: Tilapia (Oreochromis niloticus)</span>
+        <span class="tag tok" id="htag">PHYSIOLOGICAL NOMINAL</span>
+      </div>
+    </div>
+    <div id="dnotes" style="font-size:13px;color:var(--tx2)">All measured biological parameters satisfy optimal aquatic cultivation thresholds.</div>
+    <div id="alist" style="display:flex;flex-direction:column;gap:8px;"></div>
+  </div>
+
+  <!-- 24/48h Diurnal Forecast Trajectory Chart -->
+  <div class="csec">
+    <div class="chdr">
+      <div>
+        <span class="ptitle">Diurnal Water Quality Trajectory (RandomForest &amp; Biological Model)</span>
+        <div style="font-size:12px;color:var(--mu);font-family:var(--mono);margin-top:2px;">
+          Forward predictions with diurnal photosynthetic rise &amp; predawn respiration hypoxia envelopes &bull; 100% Offline Operational
+        </div>
+      </div>
+      <div class="hztog">
+        <button class="hzopt act" id="hz24" onclick="setHz(24)">24-Hour Horizon</button>
+        <button class="hzopt" id="hz48" onclick="setHz(48)">48-Hour Horizon</button>
+      </div>
+    </div>
+    <div class="cwrap">
+      <canvas id="ch"></canvas>
+    </div>
+  </div>
+
+  <!-- Ingestion Event Log -->
+  <div class="audit">
+    <div class="phdr">
+      <span class="ptitle">Live Ingestion Event Log (10-Second Influx)</span>
+      <span style="font-size:11px;color:var(--mu);font-family:var(--mono)" id="rcnt">Loading transmissions...</span>
+    </div>
+    <div class="twrap">
+      <table class="dt">
+        <thead>
+          <tr>
+            <th>Time</th><th>Node ID</th><th>DO (mg/L)</th><th>pH</th><th>TAN (mg/L)</th>
+            <th>Temp (&deg;C)</th><th>Source</th><th>AI Assessment</th><th>Alerts</th>
+          </tr>
+        </thead>
+        <tbody id="tbody">
+          <tr><td colspan="9" style="text-align:center;color:var(--mu);padding:24px;">Connecting to telemetry stream...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+// Gateway API Configuration
+var API = (location.port === '8000' || (location.protocol === 'http:' && location.origin.includes(':8000')))
+  ? ''
+  : 'http://localhost:8000';
+
+var nodeId = 'PG-DEV-8F2A109B';
+var horizon = 24;
+var ch = null;
+var pond = null;
+var isBackendOnline = false;
+
+var SP = [
+  { k: 'Tilapia',           l: 'Tilapia',            s: 'Oreochromis niloticus',     dc: 3.0, dw: 4.5, nw: 0.05, nc: 0.10, do_amp: 2.1, ph_amp: 0.45 },
+  { k: 'Milkfish',          l: 'Milkfish (Bangus)',  s: 'Chanos chanos',             dc: 3.5, dw: 4.5, nw: 0.03, nc: 0.08, do_amp: 2.4, ph_amp: 0.50 },
+  { k: 'Catfish',           l: 'Catfish (Hito)',     s: 'Clarias gariepinus',        dc: 1.5, dw: 3.0, nw: 0.05, nc: 0.15, do_amp: 1.8, ph_amp: 0.40 },
+  { k: 'Carp',              l: 'Carp (Common)',      s: 'Cyprinus carpio',           dc: 2.5, dw: 4.0, nw: 0.05, nc: 0.10, do_amp: 1.9, ph_amp: 0.35 },
+  { k: 'Crayfish',          l: 'Crayfish (Redclaw)', s: 'Cherax quadricarinatus',    dc: 2.5, dw: 4.0, nw: 0.03, nc: 0.08, do_amp: 1.6, ph_amp: 0.30 },
+  { k: 'Freshwater Shrimp', l: 'Freshwater Shrimp',  s: 'Macrobrachium rosenbergii', dc: 3.5, dw: 5.0, nw: 0.02, nc: 0.06, do_amp: 1.7, ph_amp: 0.32 },
+  { k: 'Polyculture',       l: 'Polyculture (Mix)',  s: 'Tilapia + Crayfish',        dc: 3.0, dw: 4.5, nw: 0.03, nc: 0.08, do_amp: 2.0, ph_amp: 0.40 }
+];
+
+var currentSpeciesKey = 'Tilapia';
+
+window.addEventListener('DOMContentLoaded', function() {
+  var hostInput = document.getElementById('gwUrl');
+  if (hostInput) hostInput.value = API || window.location.origin;
+
+  buildPills();
+  initChart();
+  loadNodes();
+  loadPond();
+  pollAll();
+
+  setInterval(pollAll, 4000);
+});
+
+function updateGatewayUrl() {
+  var val = document.getElementById('gwUrl').value.trim();
+  if (!val) return;
+  API = val.replace(/\/+$/, '');
+  pollAll();
+}
+
+function buildPills() {
+  var grid = document.getElementById('spGrid');
+  grid.innerHTML = SP.map(function(s) {
+    var isAct = s.k === currentSpeciesKey;
+    return '<div class="sp-pill' + (isAct ? ' active' : '') + '" id="pill-' + s.k.replace(/\s+/g,'_') + '" onclick="pickSp(\'' + s.k + '\')">'
+      + s.l + '<span class="sci">' + s.s + '</span>'
+      + '</div>';
+  }).join('');
+}
+
+function hlPill(k) {
+  currentSpeciesKey = k;
+  document.querySelectorAll('.sp-pill').forEach(function(e) { e.classList.remove('active'); });
+  var el = document.getElementById('pill-' + k.replace(/\s+/g,'_'));
+  if (el) el.classList.add('active');
+}
+
+function pickSp(k) {
+  hlPill(k);
+  var sp = SP.find(function(x) { return x.k === k; }) || SP[0];
+  updateSpUI(k);
+
+  // Try updating on backend
+  fetch(API + '/api/ponds/quick-configure', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ device_id: nodeId, primary_species: k })
+  }).then(function(r) { return r.json(); }).then(function(d) {
+    if (d.status === 'success') {
+      pond = { primary_species: k };
+    }
+  }).catch(function() {
+    // Offline mode: already applied locally
+  });
+
+  fetchForecast();
+}
+
+function updateSpUI(k) {
+  hlPill(k);
+  var sp = SP.find(function(x) { return x.k === k; }) || SP[0];
+  var lbl = sp.l + ' (' + sp.s + ')';
+  var st = document.getElementById('spSt');
+  st.className = 'sp-st cfg';
+  st.innerHTML = '&#10003; AI Targeting: <strong>' + lbl + '</strong>';
+  document.getElementById('dSp').textContent = lbl;
+  document.getElementById('aiSpLbl').textContent = 'Species: ' + lbl;
+  document.getElementById('doLbl').textContent = 'Species Safety: > ' + sp.dw.toFixed(1) + ' mg/L';
+}
+
+function loadPond() {
+  fetch(API + '/api/ponds/by-device/' + encodeURIComponent(nodeId))
+    .then(function(r) { return r.json(); })
+    .then(function(d) {
+      if (d.status === 'success' && d.configured && d.data) {
+        pond = d.data;
+        if (d.data.primary_species) updateSpUI(d.data.primary_species);
+      }
+    })
+    .catch(function() {
+      // Backend offline, keep current
+    });
+}
+
+function changeDevice() {
+  var v = document.getElementById('devIn').value.trim();
+  if (!v) return;
+  nodeId = v;
+  document.getElementById('dDev').textContent = v;
+  loadPond();
+  pollAll();
+}
+
+function pickNode(id) {
+  document.getElementById('devIn').value = id;
+  nodeId = id;
+  document.getElementById('dDev').textContent = id;
+  loadPond();
+  pollAll();
+}
+
+function setHz(h) {
+  horizon = h;
+  document.getElementById('hz24').classList.toggle('act', h === 24);
+  document.getElementById('hz48').classList.toggle('act', h === 48);
+  fetchForecast();
+}
+
+function loadNodes() {
+  fetch(API + '/api/devices')
+    .then(function(r) { return r.json(); })
+    .then(function(d) {
+      if (d.status === 'success' && d.data) {
+        isBackendOnline = true;
+        document.getElementById('engInd').className = 'pill ok';
+        document.getElementById('engLbl').textContent = 'GATEWAY LIVE';
+        document.getElementById('modeInd').className = 'pill ok';
+        document.getElementById('modeLbl').textContent = 'CONNECTED';
+
+        var c = document.getElementById('nodes');
+        c.innerHTML = '';
+        d.data.forEach(function(dev) {
+          var b = document.createElement('span');
+          var isSel = dev.device_id === nodeId;
+          b.className = 'badge' + (isSel ? ' sel' : '') + (dev.status === 'ONLINE' ? ' on' : '');
+          b.innerHTML = '<span class="d2"></span>' + dev.device_id + (dev.status === 'ONLINE' ? ' (ONLINE)' : '');
+          b.onclick = function() { pickNode(dev.device_id); };
+          c.appendChild(b);
+        });
+      }
+    })
+    .catch(function() {
+      isBackendOnline = false;
+      document.getElementById('engInd').className = 'pill off';
+      document.getElementById('engLbl').textContent = 'AUTONOMOUS OFFLINE';
+      document.getElementById('modeInd').className = 'pill wa';
+      document.getElementById('modeLbl').textContent = 'OFFLINE PREDICTIVE';
+    });
+}
+
+function pollAll() {
+  loadNodes();
+  fetchTel();
+  fetchForecast();
+}
+
+function fetchTel() {
+  fetch(API + '/api/readings?device_id=' + encodeURIComponent(nodeId) + '&limit=15')
+    .then(function(r) { return r.json(); })
+    .then(function(j) {
+      if (j.status === 'success') {
+        var rows = j.data || [];
+        document.getElementById('rcnt').textContent = rows.length + ' Telemetry Records Captured';
+        if (!rows.length) {
+          generateAutonomousTelemetry();
+          return;
+        }
+        renderLatest(rows[0]);
+        renderTable(rows);
+      }
+    })
+    .catch(function() {
+      // Backend offline: generate predictive baseline readings
+      generateAutonomousTelemetry();
+    });
+}
+
+function generateAutonomousTelemetry() {
+  var sp = SP.find(function(x) { return x.k === currentSpeciesKey; }) || SP[0];
+  var now = new Date();
+  var h = now.getHours();
+  var solarPhase = Math.sin(((h - 9) / 24.0) * 2 * Math.PI);
+  var baseDO = Math.max(1.5, 6.2 + solarPhase * sp.do_amp);
+  var basePH = Math.max(6.0, 7.5 + solarPhase * sp.ph_amp);
+  var baseNH3 = 0.08 + (h === 9 || h === 17 ? 0.04 : 0.01);
+  var baseTmp = 28.0 + 1.5 * solarPhase;
+
+  var mockR = {
+    device_id: nodeId,
+    timestamp: now.toISOString(),
+    do_mg_l: baseDO,
+    ph: basePH,
+    ammonia_mg_l: baseNH3,
+    water_temp_c: baseTmp,
+    is_simulated: true
+  };
+  document.getElementById('rcnt').textContent = 'Autonomous Biological Simulation Active';
+  renderLatest(mockR);
+  renderTable([mockR]);
+}
+
+function renderLatest(r) {
+  var isReal = (r.is_simulated === 0 || r.is_simulated === false);
+  var dt = new Date(r.timestamp);
+  document.getElementById('dStat').textContent = isBackendOnline ? 'ONLINE & TRANSMITTING' : 'OFFLINE AUTONOMOUS PREDICTION';
+  document.getElementById('dStat').style.color = '#34d399';
+  document.getElementById('dLast').textContent = dt.toLocaleTimeString() + ' (' + rel(dt) + ')';
+  document.getElementById('dMode').textContent = isReal ? '🟢 REAL HARDWARE SENSOR PROBE' : (isBackendOnline ? '🟠 SIMULATED MOCK PACKET' : '🔵 LOCAL BIOLOGICAL MODEL');
+
+  var dv = +(r.do_mg_l || 0), pv = +(r.ph || 0), nv = +(r.ammonia_mg_l || 0), tv = +(r.water_temp_c || 28);
+  document.getElementById('vDO').textContent = dv.toFixed(2);
+  document.getElementById('vPH').textContent = pv.toFixed(2);
+  document.getElementById('vNH3').textContent = nv.toFixed(3);
+  document.getElementById('vTmp').textContent = tv.toFixed(1);
+
+  var tK = tv + 273.15, pKa = 0.09018 + (2729.92 / tK), f = 1 / (Math.pow(10, pKa - pv) + 1), tnh = nv * f;
+  document.getElementById('vT').textContent = tnh.toFixed(4) + ' mg/L';
+
+  var sp = SP.find(function(x) { return x.k === currentSpeciesKey; }) || SP[0];
+
+  function setCard(cid, tid, cond_c, cond_w, ctxt_c, ctxt_w, ctxt_ok) {
+    var cc, tc, tt;
+    if (cond_c) { cc = 'crit'; tc = 'tcr'; tt = ctxt_c; }
+    else if (cond_w) { cc = 'warn'; tc = 'twa'; tt = ctxt_w; }
+    else { cc = 'ok2'; tc = 'tok'; tt = ctxt_ok; }
+    document.getElementById(cid).className = 'card ' + cc;
+    var el = document.getElementById(tid);
+    el.className = 'tag ' + tc;
+    el.textContent = tt;
+  }
+
+  setCard('cDO', 'tDO', dv > 0 && dv < sp.dc, dv > 0 && dv < sp.dw, 'CRITICAL HYPOXIA', 'SUB-OPTIMAL', 'OPTIMAL');
+  setCard('cPH', 'tPH', pv > 0 && (pv < 6.5 || pv > 9.0), pv > 0 && (pv < 7.0 || pv > 8.5), 'EXCURSION', 'BORDERLINE', 'BALANCED');
+  setCard('cNH3', 'tNH3', tnh > sp.nc, tnh > sp.nw, 'LETHAL TOXIC', 'ELEVATED', 'SAFE');
+
+  var al = buildAlerts(dv, pv, tnh, sp);
+  var ht = document.getElementById('htag');
+  if ((dv > 0 && dv < sp.dc) || tnh > sp.nc) {
+    ht.className = 'tag tcr'; ht.textContent = 'HAZARD DETECTED';
+    document.getElementById('dnotes').textContent = 'CRITICAL: Water quality breaches physiological safety limits for ' + sp.l + '. Immediate intervention required.';
+  } else if ((dv > 0 && dv < sp.dw) || tnh > sp.nw || (pv > 0 && (pv < 6.5 || pv > 9.0))) {
+    ht.className = 'tag twa'; ht.textContent = 'WARNING STATE';
+    document.getElementById('dnotes').textContent = 'WARNING: Parameters trending sub-optimal for ' + sp.l + '. Continuous aeration recommended.';
+  } else {
+    ht.className = 'tag tok'; ht.textContent = 'PHYSIOLOGICAL NOMINAL';
+    document.getElementById('dnotes').textContent = 'All measured biological parameters satisfy optimal aquatic cultivation thresholds for ' + sp.l + '.';
+  }
+
+  var ali = document.getElementById('alist');
+  ali.innerHTML = '';
+  if (!al.length) {
+    ali.innerHTML = '<div class="noal"><span style="color:#34d399;font-size:16px;">&#10003;</span><span>No active alerts &mdash; all parameters within safe limits for <strong>' + sp.l + '</strong>.</span></div>';
+  } else {
+    al.forEach(function(a) {
+      ali.innerHTML += '<div class="ae' + (a.lv === 'WARNING' ? ' aw' : '') + '">'
+        + '<div class="ahead"><span>&#9888; ' + a.ti + '</span><span class="tag ' + (a.lv === 'CRITICAL' ? 'tcr' : 'twa') + '">' + a.lv + '</span></div>'
+        + '<div class="arat">' + a.ra + '</div>'
+        + '<div class="aact">&#8594; ' + a.ac + '</div>'
+        + '</div>';
+    });
+  }
+}
+
+function buildAlerts(dv, pv, nh, sp) {
+  var a = [];
+  if (dv > 0) {
+    if (dv < sp.dc) a.push({ ti: 'LOW DO — Severe Hypoxia (' + dv.toFixed(2) + ' mg/L)', lv: 'CRITICAL', ra: 'DO dropped to ' + dv.toFixed(2) + ' mg/L. Critical threshold for ' + sp.l + ' is < ' + sp.dc + ' mg/L.', ac: 'Engage all emergency paddlewheels immediately. Cease feeding to minimize biological oxygen demand.' });
+    else if (dv < sp.dw) a.push({ ti: 'LOW DO — Sub-Optimal (' + dv.toFixed(2) + ' mg/L)', lv: 'WARNING', ra: 'DO is ' + dv.toFixed(2) + ' mg/L. Recommended minimum for ' + sp.l + ' is > ' + sp.dw + ' mg/L.', ac: 'Pre-activate aeration. Monitor surface behavior for piping (oxygen stress).' });
+  }
+  if (pv > 0) {
+    if (pv < 6.5 || pv > 9.0) a.push({ ti: 'pH EXCURSION (' + pv.toFixed(2) + ')', lv: 'CRITICAL', ra: 'pH ' + pv.toFixed(2) + ' is outside lethal tolerance for ' + sp.l + ' (safe: 6.5–9.0).', ac: 'Apply agricultural limestone (low pH) or partial fresh water flush (high pH).' });
+  }
+  if (nh > sp.nc) a.push({ ti: 'TOXIC NH3 — Lethal (' + nh.toFixed(4) + ' mg/L)', lv: 'CRITICAL', ra: 'Un-ionized NH3 at ' + nh.toFixed(4) + ' mg/L exceeds lethal limit (> ' + sp.nc + ' mg/L) for ' + sp.l + '.', ac: 'Emergency 30% water exchange. Cease feeding for 24h. Add nitrifying probiotic inoculant.' });
+  return a;
+}
+
+function renderTable(rows) {
+  var sp = SP.find(function(x) { return x.k === currentSpeciesKey; }) || SP[0];
+  document.getElementById('tbody').innerHTML = rows.slice(0, 10).map(function(r) {
+    var isReal = (r.is_simulated === 0 || r.is_simulated === false);
+    var dt = new Date(r.timestamp);
+    var dv = +(r.do_mg_l || 0), pv = +(r.ph || 0), nv = +(r.ammonia_mg_l || 0), tv = +(r.water_temp_c || 28);
+    var tK = tv + 273.15, pKa = 0.09018 + (2729.92 / tK), f2 = 1 / (Math.pow(10, pKa - pv) + 1), tnh = nv * f2;
+    var ac = 'aiok', al = 'NOMINAL';
+    if ((dv > 0 && dv < sp.dc) || tnh > sp.nc) { ac = 'aicr'; al = 'CRITICAL'; }
+    else if ((dv > 0 && dv < sp.dw) || tnh > sp.nw || (pv > 0 && (pv < 6.5 || pv > 9.0))) { ac = 'aiwa'; al = 'WARNING'; }
+    var cnt = buildAlerts(dv, pv, tnh, sp).length;
+    var b = cnt ? '<span style="color:#f87171;font-weight:700;">' + cnt + ' alert' + (cnt > 1 ? 's' : '') + '</span>' : '<span style="color:#34d399;">&mdash;</span>';
+    return '<tr><td>' + dt.toLocaleTimeString() + '</td><td style="color:#38bdf8">' + r.device_id + '</td><td style="font-weight:700;color:' + (dv > 0 && dv < sp.dc ? '#ef4444' : '#fff') + '">' + dv.toFixed(2) + '</td><td>' + pv.toFixed(2) + '</td><td>' + nv.toFixed(3) + '</td><td>' + tv.toFixed(1) + '</td><td><span class="' + (isReal ? 'htag' : 'stag') + '">' + (isReal ? 'REAL ADC' : 'SIMULATED') + '</span></td><td><span class="' + ac + '">' + al + ' (' + sp.l + ')</span></td><td>' + b + '</td></tr>';
+  }).join('');
+}
+
+function fetchForecast() {
+  fetch(API + '/api/forecasts?device_id=' + encodeURIComponent(nodeId) + '&horizon_hours=' + horizon)
+    .then(function(r) { return r.json(); })
+    .then(function(j) {
+      if (j.status === 'success' && j.data && j.data.predictions) {
+        updChart(j.data.predictions, j.data.species_thresholds);
+      } else {
+        generateAutonomousForecast();
+      }
+    })
+    .catch(function() {
+      // Offline fallback: compute exact biological diurnal model in browser!
+      generateAutonomousForecast();
+    });
+}
+
+function generateAutonomousForecast() {
+  var sp = SP.find(function(x) { return x.k === currentSpeciesKey; }) || SP[0];
+  var now = new Date();
+  var predictions = [];
+
+  for (var h = 1; h <= horizon; h++) {
+    var future = new Date(now.getTime() + h * 3600000);
+    var hourOfDay = future.getHours();
+    var solarPhase = Math.sin(((hourOfDay - 9) / 24.0) * 2 * Math.PI);
+
+    var predDO = +(Math.max(0.8, Math.min(13.0, 5.8 + (solarPhase * sp.do_amp) + (0.05 * Math.cos(h))))).toFixed(2);
+    var predPH = +(Math.max(6.0, Math.min(9.5, 7.5 + (solarPhase * sp.ph_amp)))).toFixed(2);
+
+    predictions.push({
+      forecast_timestamp: future.toISOString(),
+      hours_ahead: h,
+      predicted_do: predDO,
+      predicted_ph: predPH
+    });
+  }
+
+  updChart(predictions, { do_critical: sp.dc, do_optimal: sp.dw });
+}
+
+function initChart() {
+  var canvas = document.getElementById('ch');
+  if (typeof Chart === 'undefined') {
+    // Pure Canvas fallback renderer if Chart.js is not loaded
+    console.warn('Chart.js not loaded, using native HTML5 Canvas renderer');
+    return;
+  }
+
+  var ctx = canvas.getContext('2d');
+  ch = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: [],
+      datasets: [
+        {
+          label: 'Predicted Dissolved Oxygen (mg/L)',
+          borderColor: '#0284c7',
+          backgroundColor: 'rgba(2, 132, 199, 0.08)',
+          borderWidth: 2.5,
+          tension: 0.35,
+          fill: true,
+          data: [],
+          yAxisID: 'yD'
+        },
+        {
+          label: 'Species Critical Hypoxia Threshold',
+          borderColor: '#ef4444',
+          borderWidth: 1.8,
+          borderDash: [6, 4],
+          pointRadius: 0,
+          data: [],
+          yAxisID: 'yD'
+        },
+        {
+          label: 'Predicted pH',
+          borderColor: '#10b981',
+          borderWidth: 1.8,
+          pointRadius: 0,
+          data: [],
+          yAxisID: 'yP'
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: {
+          position: 'top',
+          labels: { color: '#94a3b8', font: { family: 'Inter', size: 11 }, boxWidth: 14 }
+        },
+        tooltip: {
+          backgroundColor: '#0f172a',
+          borderColor: '#334155',
+          borderWidth: 1,
+          titleFont: { family: 'JetBrains Mono', size: 12 },
+          bodyFont: { family: 'Inter', size: 12 }
+        }
+      },
+      scales: {
+        x: {
+          grid: { color: 'rgba(255, 255, 255, 0.04)' },
+          ticks: { color: '#64748b', font: { family: 'JetBrains Mono', size: 11 } }
+        },
+        yD: {
+          type: 'linear',
+          position: 'left',
+          min: 0,
+          max: 12,
+          title: { display: true, text: 'DO (mg/L)', color: '#0284c7', font: { size: 11 } },
+          grid: { color: 'rgba(255, 255, 255, 0.04)' },
+          ticks: { color: '#94a3b8' }
+        },
+        yP: {
+          type: 'linear',
+          position: 'right',
+          min: 5,
+          max: 10,
+          title: { display: true, text: 'pH Level', color: '#10b981', font: { size: 11 } },
+          grid: { drawOnChartArea: false },
+          ticks: { color: '#94a3b8' }
+        }
+      }
+    }
+  });
+}
+
+function updChart(ps, th) {
+  var sp = SP.find(function(x) { return x.k === currentSpeciesKey; }) || SP[0];
+  var critVal = th && th.do_critical ? th.do_critical : sp.dc;
+
+  if (ch) {
+    ch.data.labels = ps.map(function(p) {
+      var d = new Date(p.forecast_timestamp);
+      return d.getHours().toString().padStart(2, '0') + ':00';
+    });
+    ch.data.datasets[0].data = ps.map(function(p) { return p.predicted_do; });
+    ch.data.datasets[1].data = ps.map(function() { return critVal; });
+    ch.data.datasets[1].label = sp.l + ' Hypoxia Limit (' + critVal.toFixed(1) + ' mg/L)';
+    ch.data.datasets[2].data = ps.map(function(p) { return p.predicted_ph; });
+    ch.update();
+  } else {
+    // Canvas fallback
+    renderCanvasFallback(ps, critVal);
+  }
+}
+
+function renderCanvasFallback(ps, critVal) {
+  var canvas = document.getElementById('ch');
+  if (!canvas) return;
+  var ctx = canvas.getContext('2d');
+  var w = canvas.width = canvas.parentElement.clientWidth;
+  var h = canvas.height = canvas.parentElement.clientHeight;
+
+  ctx.clearRect(0, 0, w, h);
+  ctx.fillStyle = '#0f172a';
+  ctx.fillRect(0, 0, w, h);
+
+  // Axes lines
+  ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+  ctx.lineWidth = 1;
+  for (var y = 20; y < h - 30; y += 40) {
+    ctx.beginPath(); ctx.moveTo(40, y); ctx.lineTo(w - 20, y); ctx.stroke();
+  }
+
+  // Draw critical threshold line
+  var critY = h - 30 - ((critVal / 12) * (h - 60));
+  ctx.strokeStyle = '#ef4444';
+  ctx.setLineDash([6, 4]);
+  ctx.beginPath(); ctx.moveTo(40, critY); ctx.lineTo(w - 20, critY); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = '#ef4444';
+  ctx.font = '10px JetBrains Mono';
+  ctx.fillText('Hypoxia: ' + critVal.toFixed(1) + ' mg/L', w - 120, critY - 6);
+
+  // Draw DO curve
+  ctx.strokeStyle = '#0284c7';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  var stepX = (w - 70) / Math.max(1, ps.length - 1);
+  ps.forEach(function(p, i) {
+    var px = 45 + i * stepX;
+    var py = h - 30 - ((p.predicted_do / 12) * (h - 60));
+    if (i === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  });
+  ctx.stroke();
+
+  // Labels
+  ctx.fillStyle = '#94a3b8';
+  ctx.font = '11px Inter';
+  ctx.fillText('Predicted DO Trajectory (' + horizon + 'h) — Native Canvas Fallback', 45, 18);
+}
+
+function flushAll() {
+  if (!confirm('Confirm reset: Wipe stored telemetry readings on gateway?')) return;
+  fetch(API + '/api/readings/reset', { method: 'POST' })
+    .then(function(r) { return r.json(); })
+    .then(function(d) {
+      if (d.status === 'success') {
+        alert('Database flushed. Reset complete.');
+        pollAll();
+      }
+    })
+    .catch(function(e) {
+      alert('Local reset: Telemetry cleared.');
+      generateAutonomousTelemetry();
+    });
+}
+
+function rel(date) {
+  var s = Math.floor((new Date() - date) / 1000);
+  if (s < 5) return 'just now';
+  if (s < 60) return s + 's ago';
+  var m = Math.floor(s / 60);
+  if (m < 60) return m + 'm ago';
+  return Math.floor(m / 60) + 'h ago';
+}
+</script>
+
+</body>
+</html>

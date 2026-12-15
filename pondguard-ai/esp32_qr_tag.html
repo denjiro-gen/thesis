@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PondGuard AI — ESP32 Device QR Tag</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      background: #0f172a;
+      color: #f8fafc;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      margin: 0;
+      padding: 20px;
+    }
+    .card {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 16px;
+      padding: 32px;
+      max-width: 380px;
+      text-align: center;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.4);
+    }
+    .badge {
+      display: inline-block;
+      background: #0284c7;
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 4px 12px;
+      border-radius: 9999px;
+      margin-bottom: 16px;
+    }
+    h2 {
+      margin: 0 0 8px 0;
+      color: #ffffff;
+      font-size: 20px;
+    }
+    p {
+      color: #94a3b8;
+      font-size: 13px;
+      margin: 0 0 24px 0;
+      line-height: 1.5;
+    }
+    .qr-frame {
+      background: #ffffff;
+      padding: 16px;
+      border-radius: 12px;
+      display: inline-block;
+      margin-bottom: 20px;
+    }
+    .qr-frame img {
+      display: block;
+      width: 220px;
+      height: 220px;
+    }
+    .meta-box {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 12px;
+      text-align: left;
+      font-family: monospace;
+      font-size: 12px;
+      color: #38bdf8;
+      margin-bottom: 16px;
+    }
+    .meta-item {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 6px;
+    }
+    .meta-item:last-child {
+      margin-bottom: 0;
+    }
+    .meta-label {
+      color: #64748b;
+    }
+    .btn-print {
+      background: #0ea5e9;
+      color: #ffffff;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+      width: 100%;
+    }
+    .btn-print:hover {
+      background: #0284c7;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="card">
+    <div class="badge">Hardware Provisioning Tag</div>
+    <h2>PondGuard AI Node</h2>
+    <p>Scan with the PondGuard Mobile App to pair and link telemetry to your pond.</p>
+
+    <div class="qr-frame">
+      <!-- High-resolution QR code encoding the standard PondGuard pairing JSON payload -->
+      <img src="https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=%7B%22v%22%3A1%2C%22id%22%3A%22PG-DEV-8F2A109B%22%2C%22token%22%3A%22claim-token-2026-auth%22%7D" alt="PondGuard Device QR Code">
+    </div>
+
+    <div class="meta-box">
+      <div class="meta-item">
+        <span class="meta-label">DEVICE ID:</span>
+        <span>PG-DEV-8F2A109B</span>
+      </div>
+      <div class="meta-item">
+        <span class="meta-label">CLAIM TOKEN:</span>
+        <span>claim-token-2026-auth</span>
+      </div>
+      <div class="meta-item">
+        <span class="meta-label">FIRMWARE:</span>
+        <span>v1.0.4 Production</span>
+      </div>
+      <div class="meta-item">
+        <span class="meta-label">SENSORS:</span>
+        <span>pH, DO, NH3</span>
+      </div>
+    </div>
+
+    <button class="btn-print" onclick="window.print()">Print Hardware Label</button>
+  </div>
+
+</body>
+</html>

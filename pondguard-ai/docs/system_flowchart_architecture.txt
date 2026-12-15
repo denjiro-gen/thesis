@@ -1,0 +1,112 @@
+========================================================================================================================
+PONDGUARD AI: SYSTEM HARDWARE & DATA FLOWCHART (SENSORS -> ESP32 -> RASPBERRY PI -> MOBILE APP)
+Complete End-to-End Architectural Flowchart & Hardware Interconnect Guide
+========================================================================================================================
+
+1. MERMAID FLOWCHART (Renders as an interactive diagram in Markdown viewers)
+------------------------------------------------------------------------------------------------------------------------
+```mermaid
+flowchart TD
+    %% Styling definitions
+    classDef sensorStyle fill:#E0F2FE,stroke:#0284C7,stroke-width:2px,color:#0369A1;
+    classDef espStyle fill:#FEF3C7,stroke:#D97706,stroke-width:2px,color:#92400E;
+    classDef rpiStyle fill:#F3E8FF,stroke:#7E22CE,stroke-width:2px,color:#581C87;
+    classDef mobileStyle fill:#DCFCE7,stroke:#16A34A,stroke-width:2px,color:#14532D;
+
+    subgraph SENSORS ["1. SENSING LAYER (Aquaculture Pond Submerged)"]
+        S_PH["pH Probe & Sensor Board<br/>(Analog Voltage)"]:::sensorStyle
+        S_DO["Dissolved Oxygen Probe<br/>(Analog Galvanic/Optical)"]:::sensorStyle
+        S_NH3["Ammonia / TAN Sensor<br/>(Analog Voltage)"]:::sensorStyle
+        S_TEMP["DS18B20 Temp Sensor<br/>(1-Wire Digital)"]:::sensorStyle
+    end
+
+    subgraph ESP32 ["2. ESP32 FIELD NODE (Data Acquisition)"]
+        ADC["12-Bit Multi-Channel ADC<br/>(GPIO 34, 35, 36)"]:::espStyle
+        CALIB["Calibration & Voltage Conversion<br/>(mV to pH, DO mg/L, TAN)"]:::espStyle
+        UART_TX["JSON Serial Formatter<br/>& UART Streamer (GPIO 17 TX2)"]:::espStyle
+    end
+
+    subgraph RPI ["3. RASPBERRY PI 4 / 3B+ (Central Edge Server & AI Engine)"]
+        BRIDGE["UART Bridge Daemon<br/>(uart_bridge.py on /dev/serial0)"]:::rpiStyle
+        DB[("SQLite Database<br/>pondguard.db<br/>Time-Series Storage")]:::rpiStyle
+        AI_ENGINE["Random Forest Regressor &<br/>Emerson NH3 Toxic Formula<br/>(24h DO Trajectory Prediction)"]:::rpiStyle
+        REST_API["Edge HTTP REST Server<br/>(FastAPI / Flask on 192.168.4.1:5000)"]:::rpiStyle
+        AP["Offline Wi-Fi Access Point<br/>(SSID: PondGuard-Edge-AP)"]:::rpiStyle
+    end
+
+    subgraph MOBILE ["4. FARMER MOBILE APPLICATION (React Native / Expo)"]
+        DASH["Live Monitoring Dashboard<br/>(Current pH, DO, Ammonia, Temp)"]:::mobileStyle
+        FORECAST["24-Hour AI Predictive View<br/>(Future Projected Curves)"]:::mobileStyle
+        ALERTS["Aqua AI Virtual Advisory<br/>(Normal, Warning, Critical Alerts)"]:::mobileStyle
+    end
+
+    %% Wiring & Data Flow Connections
+    S_PH -->|Analog Pin| ADC
+    S_DO -->|Analog Pin| ADC
+    S_NH3 -->|Analog Pin| ADC
+    S_TEMP -->|1-Wire Pin GPIO 4| ADC
+
+    ADC --> CALIB
+    CALIB --> UART_TX
+
+    UART_TX ==>|Hardware UART 115200 Baud<br/>GPIO 17 TX2 to GPIO 15 RXD| BRIDGE
+
+    BRIDGE -->|Save Raw Telemetry| DB
+    DB -->|Read 4-Hour Time-Series Buffer| AI_ENGINE
+    AI_ENGINE -->|Forecast Trajectory & Risk| REST_API
+    DB -->|Historical Queries| REST_API
+
+    REST_API <==>|Offline Wi-Fi HTTP Requests<br/>GET /api/ponds/:id/telemetry/latest<br/>GET /api/ponds/:id/forecast/24h| DASH
+    REST_API --> FORECAST
+    REST_API --> ALERTS
+```
+
+------------------------------------------------------------------------------------------------------------------------
+2. DETAILED HARDWARE PIN & COMMUNICATION INTERFACES
+------------------------------------------------------------------------------------------------------------------------
+
+A. SENSORS TO ESP32 (Physical Layer):
+   * pH Sensor (e.g. SEN0161 / Analog pH Meter):
+     - VCC -> 5V / 3.3V
+     - GND -> GND
+     - AOUT -> ESP32 GPIO 34 (ADC1_CH6)
+   * Dissolved Oxygen Sensor (e.g. Gravity Analog DO Kit):
+     - VCC -> 5V / 3.3V
+     - GND -> GND
+     - AOUT -> ESP32 GPIO 35 (ADC1_CH7)
+   * Total Ammonia Nitrogen (TAN) Sensor:
+     - VCC -> 5V
+     - GND -> GND
+     - AOUT -> ESP32 GPIO 36 (ADC1_CH0)
+   * DS18B20 Waterproof Water Temperature Sensor:
+     - VCC -> 3.3V
+     - GND -> GND
+     - DATA -> ESP32 GPIO 4 (with 4.7kΩ pull-up resistor to 3.3V)
+
+B. ESP32 TO RASPBERRY PI (Serial Telemetry Bridge):
+   * Protocol: Asynchronous Hardware Serial UART (115200 Baud, 8N1)
+   * Physical Wiring:
+     - ESP32 GPIO 17 (TX2) -------> Raspberry Pi GPIO 15 (RXD / UART0_RXD)
+     - ESP32 GPIO 16 (RX2) <------- Raspberry Pi GPIO 14 (TXD / UART0_TXD)
+     - ESP32 GND           -------> Raspberry Pi GND (Common Ground Reference)
+   * Data Format: High-frequency JSON packet sent every 3 to 5 seconds:
+     {"ph": 7.42, "do": 6.35, "ammonia": 0.012, "temp": 28.5}
+
+C. RASPBERRY PI CENTRAL EDGE GATEWAY:
+   * UART Bridge: Background Python service (`uart_bridge.py`) reading `/dev/serial0`.
+   * Database: SQLite (`pondguard.db`) stores timestamped historical readings.
+   * AI Forecasting: Random Forest Regressor models diurnal temperature-DO cycles and evaluates un-ionized ammonia via the Emerson equation:
+     f = 1 / (10^(pKa - pH) + 1)
+   * Local Network: Hostapd Wi-Fi Access Point (`PondGuard-Edge-AP`, IP: 192.168.4.1) allows 100% offline edge communication without internet.
+
+D. RASPBERRY PI TO MOBILE APP:
+   * Protocol: Local HTTP / RESTful API (JSON) over Wi-Fi
+   * Endpoints:
+     - GET http://192.168.4.1:5000/api/ponds/1/telemetry/latest (Live sensor readings)
+     - GET http://192.168.4.1:5000/api/ponds/1/forecast/24h (Random Forest 24h prediction)
+   * User Interface: High-contrast cards for pH, DO, Ammonia, and Aqua AI Early-Warning Advisory (Normal, Warning, Critical).
+
+------------------------------------------------------------------------------------------------------------------------
+Flowchart diagram image file saved at:
+C:\xampp\htdocs\thesis\pondguard-ai\docs\system_flowchart_architecture.png
+========================================================================================================================

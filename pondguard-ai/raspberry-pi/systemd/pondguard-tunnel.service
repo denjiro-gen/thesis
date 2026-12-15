@@ -1,0 +1,16 @@
+[Unit]
+Description=PondGuard AI Cloudflare Remote Tunnel (Access from 4G/5G)
+After=network.target pondguard.service
+Wants=pondguard.service
+
+[Service]
+Type=simple
+User=pi
+ExecStart=/usr/local/bin/cloudflared tunnel --url http://localhost:8000
+Restart=always
+RestartSec=10
+StandardOutput=append:/var/log/pondguard-tunnel.log
+StandardError=append:/var/log/pondguard-tunnel.log
+
+[Install]
+WantedBy=multi-user.target
